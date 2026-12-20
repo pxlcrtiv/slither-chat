@@ -116,7 +116,7 @@ def existing_dates() -> set[dt.date]:
     if not LOG_PATH.exists():
         return set()
     txt = LOG_PATH.read_text(encoding="utf-8")
-    return {dt.date.fromisoformat(m) for m in re.findall(r"^## (\d{4}-\d{2}-\d{2})", txt, re.M)}
+    return {dt.date.fromisoformat(m) for m in re.findall(r"^## (\d{4}-\d{2}-\d{2})", txt, re.MULTILINE)}
 
 
 def plan_days(now: dt.date, have: set[dt.date]) -> list[dt.date]:
