@@ -570,7 +570,6 @@ Every finding, even the fixed ones, earns a line in the audit notes with the det
 
 Reentrancy remains the most exploited Solidity bug class. Slither ships two detectors: `reentrancy-eth` (value transfers, incl. read-only reentrancy shapes) and `reentrancy-no-eth`. Run both before anything else, and never skip the read-only variant: a view function that reads state written by a later call is a classic oracle for reentrancy.
 
-<<<<<<< Updated upstream
 > `slither contracts/Token.sol --detect reentrancy-eth,reentrancy-no-eth`
 
 
@@ -580,9 +579,6 @@ Every function that moves value should do: checks (require/if), then effects (st
 
 > `slither-chat audit contracts/Token.sol`
 
-=======
-> `slither contracts/Token.sol --detect reentrancy-eth,reentr
->>>>>>> Stashed changes
 
 ## 2026-11-14 — Tip of the day: tx.origin is an authentication smell
 
