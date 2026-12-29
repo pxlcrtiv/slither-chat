@@ -9,6 +9,7 @@ import click
 
 from . import __version__, hf_backend
 from .models import AnalysisError
+from .pipeline import BACKEND_HELP, BACKENDS
 from .report import build_rich_console, render_markdown, render_rich, render_svg
 
 CONTEXT_SETTINGS = {"help_option_names": ["-h", "--help"]}
@@ -25,10 +26,10 @@ def cli() -> None:
 @click.argument("source", type=click.Path(exists=True, path_type=Path))
 @click.option(
     "--backend",
-    type=click.Choice(["rule", "hf", "llm"], case_sensitive=False),
+    type=click.Choice(list(BACKENDS), case_sensitive=False),
     default="rule",
     show_default=True,
-    help="Explainer backend: rule (offline KB), hf (zero-shot HF model), llm (API).",
+    help=BACKEND_HELP,
 )
 @click.option("--hf-model", default=None, help="HF zero-shot model id (backend=hf).")
 @click.option(
@@ -92,8 +93,8 @@ def audit(
 )
 @click.option("--limit", type=click.IntRange(1, 500), default=20, show_default=True,
               help="Number of contracts to audit (hosted corpus row count).")
-@click.option("--backend", type=click.Choice(["rule", "hf", "llm"], case_sensitive=False),
-              default="rule", show_default=True)
+@click.option("--backend", type=click.Choice(list(BACKENDS), case_sensitive=False),
+              default="rule", show_default=True, help=BACKEND_HELP)
 @click.option("--bench-all", is_flag=True, default=False,
               help="Include informational findings in the score (default: "
                    "impact-bearing High/Medium/Low only).")
@@ -118,23 +119,17 @@ def benchmark(dataset: str, limit: int, backend: str, bench_all: bool,
     if solc_versions:
         click.echo(f"solc versions (solc-select): {', '.join(solc_versions)}")
 
-    def enrich_for_bench(result, source_path):
-        # Reuse the pipeline so the benchmark scores exactly what `audit` ships.
-        if backend == "rule":
-            from .rule_backend import enrich
-            enrich(result, source_path)
-        elif backend == "hf":
-            from .hf_enrich import enrich_with_hf
-            enrich_with_hf(result, source_path)
-        else:
-            from .llm_backend import LLMExplainer
-            LLMExplainer().enrich(result, source_path)
+    from functools import partial
+
+    from .pipeline import enrich as enrich_results
 
     rows, summary = hf_backend.run_benchmark(
         dataset,
         limit=limit,
         backend=backend,
-        enrich_fn=enrich_for_bench,
+        # The pipeline's own dispatch: the benchmark scores exactly what
+        # `audit` ships, by construction rather than by copy-paste.
+        enrich_fn=partial(enrich_results, backend=backend),
         solc_versions=solc_versions,
         include_informational=bench_all,
     )
